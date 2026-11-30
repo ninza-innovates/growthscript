@@ -92,6 +92,44 @@ describe('dashboardSessionFromAuth', () => {
     );
   });
 
+  it('treats a session that can no longer be refreshed as signed out', () => {
+    for (const error of [
+      {
+        name: 'AuthApiError',
+        code: 'refresh_token_not_found',
+        message: 'Invalid Refresh Token: Refresh Token Not Found',
+      },
+      {
+        name: 'AuthApiError',
+        code: 'refresh_token_already_used',
+        message: 'Invalid Refresh Token: Already Used',
+      },
+      {
+        name: 'AuthApiError',
+        code: 'session_expired',
+        message: 'Invalid Refresh Token: Session Expired',
+      },
+    ]) {
+      assert.deepEqual(dashboardSessionFromAuth({ user: null, error }), {
+        status: 'signed-out',
+      });
+    }
+  });
+
+  it('stays signed in when a dead-session code arrives with a user', () => {
+    assert.deepEqual(
+      dashboardSessionFromAuth({
+        user: { email: 'ada@example.com' },
+        error: {
+          name: 'AuthApiError',
+          code: 'refresh_token_not_found',
+          message: 'Invalid Refresh Token: Refresh Token Not Found',
+        },
+      }),
+      { status: 'signed-in', email: 'ada@example.com' },
+    );
+  });
+
   it('shows other auth errors instead of the signed-out prompt', () => {
     assert.deepEqual(
       dashboardSessionFromAuth({
@@ -114,6 +152,19 @@ describe('dashboardSessionFromAuth', () => {
       {
         status: 'unavailable',
         message: 'Failed earlier. Auth session missing!',
+      },
+    );
+    assert.deepEqual(
+      dashboardSessionFromAuth({
+        user: null,
+        error: {
+          name: 'AuthApiError',
+          message: 'Invalid Refresh Token: Refresh Token Not Found',
+        },
+      }),
+      {
+        status: 'unavailable',
+        message: 'Invalid Refresh Token: Refresh Token Not Found',
       },
     );
   });

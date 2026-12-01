@@ -42,10 +42,10 @@ export function dashboardSessionFromUser(
  * Map a Supabase `getUser` result to the dashboard view.
  *
  * A present user is signed in, even if an error was also returned. No user
- * and no error, or Supabase's missing-session error, is the normal logged-out
- * result. Any other error (network, 5xx, an unexpected auth failure) is
- * `unavailable`, so the page does not tell that visitor they are simply
- * signed out.
+ * and no error, a missing session, or a stored session that can no longer be
+ * refreshed is the normal logged-out result. Any other error (network, 5xx,
+ * an unexpected auth failure) is `unavailable`, so the page does not tell
+ * that visitor they are simply signed out.
  */
 export function dashboardSessionFromAuth(input: {
   user: { email?: string | null } | null | undefined;
@@ -83,15 +83,28 @@ export function dashboardSessionFromThrown(error: unknown): {
 /**
  * Whether this result means nobody is logged in.
  *
- * The client reports that as `AuthSessionMissingError` with the message
- * "Auth session missing!". `session_not_found` is the same outcome when the
- * API code is still attached. Any other message, including one that only
- * contains that sentence, is a real failure.
+ * The client reports a missing session as `AuthSessionMissingError` with the
+ * message "Auth session missing!". `session_not_found` is the same outcome
+ * when the API code is still attached.
+ *
+ * After the access token has expired, `getUser` returns
+ * `refresh_token_not_found`, `refresh_token_already_used`, or
+ * `session_expired` when the stored session cannot be refreshed. Retrying
+ * cannot restore it. The code has to match; a message that only looks like
+ * one of those failures is a real error. Any other message, including one
+ * that only contains "Auth session missing!", is a real failure too.
  */
 function isMissingSession(error: DashboardAuthError | null): boolean {
   if (error == null) return true;
   if (error.name === 'AuthSessionMissingError') return true;
-  if (error.code === 'session_not_found') return true;
+  if (
+    error.code === 'session_not_found' ||
+    error.code === 'refresh_token_not_found' ||
+    error.code === 'refresh_token_already_used' ||
+    error.code === 'session_expired'
+  ) {
+    return true;
+  }
   return error.message.trim() === 'Auth session missing!';
 }
 

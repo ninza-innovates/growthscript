@@ -4,7 +4,7 @@ Next.js application. The root layout sets the document title to GrowthScript and
 
 ## What it does
 
-- `/` renders `src/app/page.tsx`, a short landing page with a link to sign in.
+- `/` renders `src/app/page.tsx`, a short landing page with a link to sign in. Email confirmation and other implicit-grant redirects append the session to that URL. `src/components/auth-callback.tsx` loads the browser client so the session is stored, then opens `/dashboard`. A rejected token is removed from the address bar.
 
 - `src/lib/supabase.ts` exports a browser Supabase client, which the login page uses.
 - `src/lib/supabase-server.ts` exports async `createSupabaseServerClient`, which reads and writes auth cookies through `next/headers`. It is a separate module so the login page does not import `next/headers`. `cookies()` is async in Next.js 15. Cookie writes go through `src/lib/supabase-cookies.ts`, which ignores the Next.js error thrown when a Server Component tries to set cookies and rethrows any other write failure.
@@ -58,7 +58,7 @@ Fill in the placeholders in `.env.local`. That file stays local because `.gitign
 | `build` | `npm run build` | Production build (`next build`). Set the env vars above first. |
 | `start` | `npm run start` | Serve the production build (`next start`) after `npm run build` |
 | `lint` | `npm run lint` | ESLint through `next lint` |
-| `test` | `npm test` | Unit tests for required env checks, Supabase cookie writes, the dashboard session view (including a failed session check), login auth outcomes, and sign-out outcomes (`node --test` on Node 22) |
+| `test` | `npm test` | Unit tests for required env checks, Supabase cookie writes, the dashboard session view (including a failed session check), login auth outcomes, sign-out outcomes, and implicit-grant redirect URLs (`node --test` on Node 22) |
 
 ## Project structure
 
@@ -73,6 +73,9 @@ Fill in the placeholders in `.env.local`. That file stays local because `.gitign
 ├── src/app/globals.css
 ├── src/app/login/page.tsx        # email and password auth
 ├── src/app/dashboard/page.tsx    # signed-in email, a failed session check, or a link to sign in
+├── src/components/auth-callback.tsx  # stores an auth redirect session, then opens the dashboard
+├── src/lib/auth-callback.ts      # detects an implicit-grant session in a redirect URL
+├── src/lib/auth-callback.test.ts
 ├── src/lib/auth-form.ts          # login validation and auth outcomes; email confirmation is a status
 ├── src/lib/auth-form.test.ts
 ├── src/lib/dashboard-session.ts  # maps a Supabase user or auth error to that view

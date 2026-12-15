@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import {
+  AUTH_REDIRECT_ERROR_MESSAGE,
+  hasImplicitAuthRedirectError,
   hasImplicitAuthSession,
   locationWithoutImplicitSession,
   shouldOpenDashboardAfterCallback,
@@ -18,6 +20,13 @@ import { supabase } from '@/lib/supabase';
 let pendingCallbackHref: string | null = null;
 
 /**
+ * A rejected email link, remembered the same way as the session URL.
+ * Strict mode cleans the address bar on the first run, so the second run
+ * can no longer see the error. Cleared only by a full page load.
+ */
+let pendingAuthErrorPath: string | null = null;
+
+/**
  * Stores an implicit-grant session that arrived in the URL, then opens the dashboard.
  *
  * Email confirmation redirects to the site URL with the session in the hash.
@@ -26,12 +35,31 @@ let pendingCallbackHref: string | null = null;
  * that URL while it is constructed, before this effect runs. The hash is
  * removed immediately. Waiting for the auth request first left a rejected
  * token on screen for as long as the request took.
+ *
+ * A rejected link (expired confirmation, for example) has no session to store.
+ * The client leaves that error in the address bar and this page used to ignore
+ * it, so the visitor saw the ordinary landing page with the failure still in
+ * the URL. The error is removed and shown on the page that received it.
  */
 export default function AuthCallback() {
   const router = useRouter();
+  const pathname = usePathname();
+  const [authErrorPath, setAuthErrorPath] = useState<string | null>(null);
 
   useEffect(() => {
     const href = window.location.href;
+    if (hasImplicitAuthRedirectError(href)) {
+      pendingAuthErrorPath = pathname;
+      window.history.replaceState(
+        window.history.state,
+        '',
+        locationWithoutImplicitSession(href),
+      );
+    }
+    if (pendingAuthErrorPath) {
+      setAuthErrorPath(pendingAuthErrorPath);
+    }
+
     if (hasImplicitAuthSession(href)) {
       pendingCallbackHref = href;
       window.history.replaceState(
@@ -73,7 +101,20 @@ export default function AuthCallback() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [pathname, router]);
 
-  return null;
+  if (authErrorPath == null || authErrorPath !== pathname) {
+    return null;
+  }
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-4 z-10 flex justify-center px-4">
+      <p
+        role="alert"
+        className="pointer-events-auto w-full max-w-md rounded-lg bg-white p-4 text-center text-sm text-red-500 shadow-lg"
+      >
+        {AUTH_REDIRECT_ERROR_MESSAGE}
+      </p>
+    </div>
+  );
 }

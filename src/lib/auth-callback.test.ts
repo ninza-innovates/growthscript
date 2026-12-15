@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  AUTH_REDIRECT_ERROR_MESSAGE,
+  hasImplicitAuthRedirectError,
   hasImplicitAuthSession,
   locationWithoutImplicitSession,
   shouldOpenDashboardAfterCallback,
@@ -50,6 +52,59 @@ describe('hasImplicitAuthSession', () => {
   });
 });
 
+describe('hasImplicitAuthRedirectError', () => {
+  it('recognizes a rejected email link in the hash', () => {
+    assert.equal(
+      hasImplicitAuthRedirectError(
+        'https://example.com/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
+      ),
+      true,
+    );
+  });
+
+  it('recognizes a rejected email link in the query string', () => {
+    assert.equal(
+      hasImplicitAuthRedirectError(
+        'https://example.com/login?error=server_error&error_description=invalid',
+      ),
+      true,
+    );
+  });
+
+  it('lets an error in the query override a session in the hash', () => {
+    assert.equal(
+      hasImplicitAuthRedirectError(
+        `https://example.com/?error=access_denied${sessionHash}`,
+      ),
+      true,
+    );
+  });
+
+  it('ignores a session, a PKCE code, blank error fields, and ordinary URLs', () => {
+    for (const href of [
+      `https://example.com/${sessionHash}`,
+      'https://example.com/?code=auth-code',
+      'https://example.com/?error=&error_description=&error_code=',
+      'https://example.com/',
+      'https://example.com/#section',
+      'not a url',
+    ]) {
+      assert.equal(hasImplicitAuthRedirectError(href), false, href);
+    }
+  });
+
+  it('uses a fixed message so the URL description is not shown', () => {
+    assert.equal(
+      AUTH_REDIRECT_ERROR_MESSAGE.includes('error_description'),
+      false,
+    );
+    assert.equal(
+      AUTH_REDIRECT_ERROR_MESSAGE,
+      'This email link is invalid or has expired.',
+    );
+  });
+});
+
 describe('shouldOpenDashboardAfterCallback', () => {
   it('opens the dashboard from any other path once a user is stored', () => {
     assert.equal(
@@ -93,6 +148,21 @@ describe('locationWithoutImplicitSession', () => {
     assert.equal(
       locationWithoutImplicitSession('https://example.com/login?next=1'),
       '/login?next=1',
+    );
+  });
+
+  it('drops a rejected email link from the hash and the query string', () => {
+    assert.equal(
+      locationWithoutImplicitSession(
+        'https://example.com/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
+      ),
+      '/',
+    );
+    assert.equal(
+      locationWithoutImplicitSession(
+        'https://example.com/login?next=%2Fdashboard&error=access_denied&error_code=otp_expired&error_description=expired',
+      ),
+      '/login?next=%2Fdashboard',
     );
   });
 });

@@ -26,6 +26,21 @@ const SESSION_FIELDS = [
 ] as const;
 
 /**
+ * Error fields an implicit-grant redirect uses when the link is rejected.
+ * The client detects them and does not store a session, but it leaves them
+ * in the URL. Query parameters override the hash, same as a session.
+ */
+const AUTH_ERROR_KEYS = ['error', 'error_description', 'error_code'] as const;
+
+/**
+ * Shown when an email link comes back rejected.
+ * The URL text is not echoed: a crafted link can put anything in
+ * `error_description`.
+ */
+export const AUTH_REDIRECT_ERROR_MESSAGE =
+  'This email link is invalid or has expired.';
+
+/**
  * Hash and query parameters from an absolute URL.
  *
  * Query parameters override the hash, which is how the Supabase client reads
@@ -76,6 +91,20 @@ export function hasImplicitAuthSession(href: string): boolean {
 }
 
 /**
+ * Whether `href` carries a rejected implicit-grant redirect.
+ *
+ * An expired confirmation link arrives as `error`, `error_code`, and
+ * `error_description` instead of a session. A blank value does not count.
+ * An error wins over a session in the other half of the URL, matching
+ * {@link hasImplicitAuthSession}.
+ */
+export function hasImplicitAuthRedirectError(href: string): boolean {
+  const params = callbackParams(href);
+  if (!params) return false;
+  return AUTH_ERROR_KEYS.some((key) => Boolean(params.get(key)));
+}
+
+/**
  * Whether a stored callback session should open the dashboard.
  *
  * The dashboard already reads the session, so replacing it only remounts the
@@ -96,15 +125,20 @@ export function shouldOpenDashboardAfterCallback(
 }
 
 /**
- * Same URL with the implicit-grant session removed.
+ * Same URL with the implicit-grant session and auth error removed.
  *
- * Used when the client does not store a session, so a rejected token does not
- * stay in the address bar. Other query parameters are kept.
+ * Used when the client does not store a session, so a rejected token or an
+ * expired email link does not stay in the address bar. Other query parameters
+ * are kept. The hash is dropped whole because that is where the implicit
+ * grant puts both the session and the error.
  */
 export function locationWithoutImplicitSession(href: string): string {
   const url = new URL(href);
   url.hash = '';
   for (const key of SESSION_QUERY_KEYS) {
+    url.searchParams.delete(key);
+  }
+  for (const key of AUTH_ERROR_KEYS) {
     url.searchParams.delete(key);
   }
   const search = url.searchParams.toString();

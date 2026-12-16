@@ -111,7 +111,7 @@ export default function AuthCallback() {
     <div className="pointer-events-none fixed inset-x-0 top-4 z-10 flex justify-center px-4">
       <p
         role="alert"
-        className="pointer-events-auto w-full max-w-md rounded-lg bg-white p-4 text-center text-sm text-red-500 shadow-lg"
+        className="pointer-events-auto w-full max-w-md rounded-lg bg-white p-4 text-center text-sm text-red-700 shadow-lg"
       >
         {AUTH_REDIRECT_ERROR_MESSAGE}
       </p>

@@ -76,7 +76,7 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={submitting !== null}
-            className="w-full p-3 mb-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+            className="w-full p-3 mb-4 border border-gray-300 rounded-lg placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
           />
           <input
             type="password"
@@ -86,13 +86,13 @@ export default function Login() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={submitting !== null}
-            className="w-full p-3 mb-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+            className="w-full p-3 mb-4 border border-gray-300 rounded-lg placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
           />
           {feedback && (
             <p
               role={feedback.tone === 'status' ? 'status' : 'alert'}
               className={`text-sm mb-4 ${
-                feedback.tone === 'status' ? 'text-blue-700' : 'text-red-500'
+                feedback.tone === 'status' ? 'text-blue-700' : 'text-red-700'
               }`}
             >
               {feedback.message}
@@ -102,7 +102,7 @@ export default function Login() {
             type="button"
             onClick={() => void submit('sign-up')}
             disabled={submitting !== null}
-            className="w-full bg-blue-500 text-white p-3 rounded-lg hover:bg-blue-600 transition disabled:opacity-60"
+            className="w-full bg-blue-700 text-white p-3 rounded-lg hover:bg-blue-800 transition disabled:opacity-60"
           >
             {submitting === 'sign-up' ? 'Signing up...' : 'Sign Up'}
           </button>

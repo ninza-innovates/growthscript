@@ -13,7 +13,7 @@ export default function Home() {
         </p>
         <Link
           href="/login"
-          className="block w-full bg-blue-500 text-white p-3 rounded-lg hover:bg-blue-600 transition text-center"
+          className="block w-full bg-blue-700 text-white p-3 rounded-lg hover:bg-blue-800 transition text-center"
         >
           Sign in
         </Link>

@@ -88,7 +88,7 @@ export default function Dashboard() {
               )}
             </p>
             {actionError && (
-              <p role="alert" className="text-red-500 text-sm mb-4">
+              <p role="alert" className="text-red-700 text-sm mb-4">
                 {actionError}
               </p>
             )}
@@ -103,13 +103,13 @@ export default function Dashboard() {
           </>
         ) : session.status === 'unavailable' ? (
           <>
-            <p role="alert" className="text-red-500 text-sm mb-4 text-center">
+            <p role="alert" className="text-red-700 text-sm mb-4 text-center">
               {session.message}
             </p>
             <button
               type="button"
               onClick={retrySessionCheck}
-              className="w-full bg-blue-500 text-white p-3 rounded-lg hover:bg-blue-600 transition"
+              className="w-full bg-blue-700 text-white p-3 rounded-lg hover:bg-blue-800 transition"
             >
               Try again
             </button>
@@ -127,7 +127,7 @@ export default function Dashboard() {
             </p>
             <Link
               href="/login"
-              className="block w-full bg-blue-500 text-white p-3 rounded-lg hover:bg-blue-600 transition text-center"
+              className="block w-full bg-blue-700 text-white p-3 rounded-lg hover:bg-blue-800 transition text-center"
             >
               Sign In
             </Link>

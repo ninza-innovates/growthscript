@@ -77,7 +77,8 @@ export default function Dashboard() {
           <p className="text-center text-gray-600">Checking your session...</p>
         ) : session.status === 'signed-in' ? (
           <>
-            <p className="text-center text-gray-700 mb-6">
+            {/* An address has no spaces, so it has to break inside the card. */}
+            <p className="text-center text-gray-700 mb-6 wrap-anywhere">
               {session.email ? (
                 <>
                   Signed in as{' '}

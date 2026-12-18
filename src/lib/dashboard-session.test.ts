@@ -116,18 +116,41 @@ describe('dashboardSessionFromAuth', () => {
     }
   });
 
-  it('stays signed in when a dead-session code arrives with a user', () => {
+  it('treats a deleted account as signed out', () => {
     assert.deepEqual(
       dashboardSessionFromAuth({
-        user: { email: 'ada@example.com' },
+        user: null,
         error: {
           name: 'AuthApiError',
-          code: 'refresh_token_not_found',
-          message: 'Invalid Refresh Token: Refresh Token Not Found',
+          code: 'user_not_found',
+          message: 'User from sub claim in JWT does not exist',
         },
       }),
-      { status: 'signed-in', email: 'ada@example.com' },
+      { status: 'signed-out' },
     );
+  });
+
+  it('stays signed in when a dead-session code arrives with a user', () => {
+    for (const error of [
+      {
+        name: 'AuthApiError',
+        code: 'refresh_token_not_found',
+        message: 'Invalid Refresh Token: Refresh Token Not Found',
+      },
+      {
+        name: 'AuthApiError',
+        code: 'user_not_found',
+        message: 'User from sub claim in JWT does not exist',
+      },
+    ]) {
+      assert.deepEqual(
+        dashboardSessionFromAuth({
+          user: { email: 'ada@example.com' },
+          error,
+        }),
+        { status: 'signed-in', email: 'ada@example.com' },
+      );
+    }
   });
 
   it('shows other auth errors instead of the signed-out prompt', () => {
@@ -166,6 +189,30 @@ describe('dashboardSessionFromAuth', () => {
         status: 'unavailable',
         message: 'Invalid Refresh Token: Refresh Token Not Found',
       },
+    );
+    assert.deepEqual(
+      dashboardSessionFromAuth({
+        user: null,
+        error: {
+          name: 'AuthApiError',
+          message: 'User from sub claim in JWT does not exist',
+        },
+      }),
+      {
+        status: 'unavailable',
+        message: 'User from sub claim in JWT does not exist',
+      },
+    );
+    assert.deepEqual(
+      dashboardSessionFromAuth({
+        user: null,
+        error: {
+          name: 'AuthApiError',
+          code: 'user_banned',
+          message: 'User is banned',
+        },
+      }),
+      { status: 'unavailable', message: 'User is banned' },
     );
   });
 

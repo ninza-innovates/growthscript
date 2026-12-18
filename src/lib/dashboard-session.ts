@@ -42,10 +42,11 @@ export function dashboardSessionFromUser(
  * Map a Supabase `getUser` result to the dashboard view.
  *
  * A present user is signed in, even if an error was also returned. No user
- * and no error, a missing session, or a stored session that can no longer be
- * refreshed is the normal logged-out result. Any other error (network, 5xx,
- * an unexpected auth failure) is `unavailable`, so the page does not tell
- * that visitor they are simply signed out.
+ * and no error, a missing session, a stored session that can no longer be
+ * refreshed, or a session whose account was deleted is the normal logged-out
+ * result. Any other error (network, 5xx, an unexpected auth failure) is
+ * `unavailable`, so the page does not tell that visitor they are simply
+ * signed out.
  */
 export function dashboardSessionFromAuth(input: {
   user: { email?: string | null } | null | undefined;
@@ -89,10 +90,14 @@ export function dashboardSessionFromThrown(error: unknown): {
  *
  * After the access token has expired, `getUser` returns
  * `refresh_token_not_found`, `refresh_token_already_used`, or
- * `session_expired` when the stored session cannot be refreshed. Retrying
- * cannot restore it. The code has to match; a message that only looks like
- * one of those failures is a real error. Any other message, including one
- * that only contains "Auth session missing!", is a real failure too.
+ * `session_expired` when the stored session cannot be refreshed.
+ * `user_not_found` is the same outcome while the access token is still
+ * valid: the account was deleted. The client rewrites `session_not_found`
+ * into a missing-session error, but it leaves `user_not_found` as an API
+ * error, so retrying still cannot restore the account. The code has to
+ * match; a message that only looks like one of those failures is a real
+ * error. Any other message, including one that only contains "Auth session
+ * missing!", is a real failure too. A banned account stays an error.
  */
 function isMissingSession(error: DashboardAuthError | null): boolean {
   if (error == null) return true;
@@ -101,7 +106,8 @@ function isMissingSession(error: DashboardAuthError | null): boolean {
     error.code === 'session_not_found' ||
     error.code === 'refresh_token_not_found' ||
     error.code === 'refresh_token_already_used' ||
-    error.code === 'session_expired'
+    error.code === 'session_expired' ||
+    error.code === 'user_not_found'
   ) {
     return true;
   }

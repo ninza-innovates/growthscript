@@ -68,25 +68,37 @@ export default function Login() {
             void submit('sign-in');
           }}
         >
+          <label
+            htmlFor="login-email"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
+            Email
+          </label>
           <input
+            id="login-email"
+            name="email"
             type="email"
-            aria-label="Email"
-            placeholder="Email"
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             disabled={submitting !== null}
-            className="w-full p-3 mb-4 border border-gray-300 rounded-lg placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+            className="w-full p-3 mb-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
           />
+          <label
+            htmlFor="login-password"
+            className="block text-sm font-medium text-gray-700 mb-1"
+          >
+            Password
+          </label>
           <input
+            id="login-password"
+            name="password"
             type="password"
-            aria-label="Password"
-            placeholder="Password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={submitting !== null}
-            className="w-full p-3 mb-4 border border-gray-300 rounded-lg placeholder:text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+            className="w-full p-3 mb-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
           />
           {feedback && (
             <p
